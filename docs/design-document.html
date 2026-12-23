@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTH012 Assignment 2 - Emberwood: The Last Beacon - Solution Design</title>
+<style>
+  @page { size: A4; margin: 7mm 9mm 6mm 9mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 7.05pt;
+    line-height: 1.17;
+    color: #1c1c1c;
+    margin: 0;
+  }
+  header { border-bottom: 2px solid #1f3a5f; padding-bottom: 3px; margin-bottom: 4px; }
+  h1 { font-size: 12pt; margin: 0 0 1px 0; color: #1f3a5f; letter-spacing: -0.2px; }
+  .meta { font-size: 6.9pt; color: #555; display: flex; justify-content: space-between; gap: 12px; }
+  h2 {
+    font-size: 8.8pt; margin: 5px 0 2px 0; color: #1f3a5f;
+    border-bottom: 1px solid #c9d4e2; padding-bottom: 1px;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 7.8pt; margin: 3.5px 0 1px 0; color: #243b55; page-break-after: avoid; }
+  h4 { font-size: 7.4pt; margin: 3px 0 1px 0; color: #243b55; page-break-after: avoid; }
+  p { margin: 0 0 2px 0; }
+  ul { margin: 0 0 2px 0; padding-left: 11px; }
+  li { margin: 0 0 0.5px 0; }
+  code, .mono {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 0.92em;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 1px 0 3px 0; }
+  th, td {
+    border: 1px solid #c5cfdc;
+    padding: 1px 2.6px;
+    vertical-align: top;
+    text-align: left;
+    line-height: 1.13;
+  }
+  th { background: #e9eef5; font-weight: 600; color: #1f3a5f; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .fn { width: 21%; }
+  .params { width: 22%; }
+  .ret { width: 23%; }
+  .desc { width: 34%; }
+  .two { display: flex; gap: 11px; }
+  .two > div { flex: 1; }
+  .three { display: flex; gap: 9px; }
+  .three > div { flex: 1; }
+  .spec { margin: 0 0 1.2px 0; line-height: 1.19; }
+  .spec .d { font-weight: 600; color: #1f3a5f; }
+  .tag {
+    display: inline-block; background: #e9eef5; border: 1px solid #c5cfdc;
+    border-radius: 3px; padding: 0 3px; font-size: 6.8pt; color: #1f3a5f; margin-right: 3px;
+  }
+  .note { color: #444; font-size: 6.9pt; }
+  .codebox {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 6.5pt; line-height: 1.16;
+    background: #f5f7fa; border: 1px solid #d3dce7; border-radius: 3px;
+    padding: 3px 5px; margin: 1px 0 3px 0;
+    white-space: pre-wrap;
+  }
+  .specs-columns { column-count: 2; column-gap: 12px; }
+  .specs-columns .two { display: block; }
+  .specs-columns .two > div { break-inside: avoid; page-break-inside: avoid; margin-bottom: 2px; }
+  .spec-group { break-inside: avoid; page-break-inside: avoid; margin-bottom: 2px; }
+  .avoid { page-break-inside: avoid; }
+  .flow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 2px 0 3px 0; font-size: 7.4pt; }
+  .flow span.box { background: #e9eef5; border: 1px solid #b9c7d8; border-radius: 3px; padding: 1px 5px; }
+  .flow span.arrow { color: #1f3a5f; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BTH012 Assignment 2 &mdash; <em>Emberwood: The Last Beacon</em>: Solution Design</h1>
+  <div class="meta">
+    <span>Part A &mdash; Solution design &amp; peer review &nbsp;|&nbsp; Vanilla JavaScript, HTML5/DOM, CSS, Vitest</span>
+    <span>Design document (4 pages)</span>
+  </div>
+</header>
+
+<h2>1. Game Description and Gameplay</h2>
+<p>
+  <strong>Emberwood: The Last Beacon</strong> is a turn-based, grid-based exploration adventure that runs in the browser and is played
+  with a keyboard (with on-screen touch controls as an alternative). The forest of Emberwood has fallen dark. The player is a ranger
+  who must recover <strong>three Ember Shards</strong> scattered across the wood, carry them to the ancient <strong>Beacon</strong> in the
+  north-east corner and relight it while surviving the hazards of the forest.
+</p>
+
+<div class="two">
+  <div>
+    <h3>Objective, rules and balance</h3>
+    <ul>
+      <li>The world is a <strong>7 &times; 7 grid</strong> of <code>Location</code> tiles. The player starts at the bottom-left clearing (<code>row 6, col 0</code>) with <strong>6 HP</strong> and an empty inventory; the Beacon is fixed at the top-right tile (<code>row 0, col 6</code>).</li>
+      <li><strong>Win:</strong> stand on the Beacon while carrying all three Ember Shards. Reaching the Beacon with fewer shards does not win; the log says how many shards are still missing and play continues.</li>
+      <li><strong>Lose:</strong> health reaches 0 from hazard damage. A lost or won game shows an end overlay with a <em>Play Again</em> button that starts a fresh game.</li>
+      <li><strong>Map contents per game:</strong> 3 Ember Shards, 2 Healing Herbs, 1 Warding Charm, 2 Thorn Brambles, 2 Shadow Wisps and 2 Mire Pools (6 hazards). Terrain types are clearing, forest, marsh, ruin and beacon; every tile has its own description and tile image.</li>
+      <li><strong>Placement:</strong> items and hazards are placed on distinct tiles chosen with an injected seeded pseudo-random generator; nothing except the player may start on the start or Beacon tile. The same seed reproduces the same map; every new game uses a new seed (<code>Date.now()</code>), so each playthrough differs.</li>
+      <li><strong>Turns:</strong> the game is event-driven (one turn per command, no timer loop). After every command the state is rendered again: board, HUD, inventory and message log.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Items, hazards, controls and presentation</h3>
+    <ul>
+      <li><strong>Item</strong> = name, description, kind, consumable flag and an <code>actions</code> Map of action names to arrow functions <code>(player, game) =&gt; string</code>: Healing Herb <code>eat</code> heals 2 HP (capped at 6) and is consumed; Warding Charm <code>ward</code> activates a ward that absorbs the next hazard completely, then expires; Ember Shards have no actions and are kept as quest items.</li>
+      <li><strong>Hazard</strong> = name, description and damage (Thorn Bramble 1, Shadow Wisp 2, Mire Pool 1). A hazard triggers each time the player enters its tile: it deals damage (health never drops below 0) unless the player's ward absorbs the hit; the ward is then consumed. Entering a hazard never happens during generation, only on player movement.</li>
+      <li><strong>Controls:</strong> Arrow keys or W/A/S/D move up/left/down/right; <strong>E</strong> picks up the first item on the current tile; <strong>1&ndash;9</strong> (or clicking/tapping an inventory slot button) uses that inventory item's primary action; the touch pad offers the four directions, Pick up and item buttons. A <em>Fullscreen</em> button toggles fullscreen through the Fullscreen API and follows <code>fullscreenchange</code> to keep its label correct.</li>
+      <li><strong>Screens:</strong> welcome screen (title, story, objective, controls, <em>Start</em> and fullscreen buttons), game screen (CSS-grid board, HUD with health bar / shard counter / ward indicator, inventory, message log) and end overlay. All styling lives in CSS files; the renderer only toggles classes and sets text. Graphics are AI-generated images under <code>assets/images/</code> (terrain tiles, ranger, items, hazards).</li>
+      <li><strong>CSS animations (&ge; 3):</strong> <code>beacon-pulse</code> (Beacon glow when lit/active), <code>token-float</code> (item and player markers bob), <code>hit-shake</code> (board/player feedback on hazard damage), <code>screen-fade</code> (screen and overlay transitions) and <code>item-pop</code> (pickup/use feedback).</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. Architecture, Modules and Planned Test Spec Files</h2>
+<div class="two">
+  <div>
+    <h3>Planned files</h3>
+    <div class="codebox">index.html
+styles/base.css, layout.css, board.css, animations.css
+assets/images/            (AI-generated tiles and sprites)
+src/js/main.js            (bootstrap + event wiring)
+src/js/random.js          (seeded PRNG + helpers)
+src/js/models/item.js
+src/js/models/hazard.js
+src/js/models/location.js
+src/js/models/player.js
+src/js/models/world.js
+src/js/game.js
+src/js/ui/renderer.js
+src/js/ui/input.js
+src/js/ui/fullscreen.js</div>
+    <p class="note">
+      Dependency direction: models do not import UI or DOM code; <code>Game</code> composes models and calls an injected renderer;
+      <code>Renderer</code>, <code>InputController</code> and <code>FullscreenController</code> receive <code>document</code>/<code>window</code>
+      and root elements through constructors. Tests therefore run in Node without jsdom by injecting small hand-written mock DOM objects
+      (<code>test/helpers/domMocks.js</code> records <code>classList</code>, <code>textContent</code>, <code>addEventListener</code> and
+      element creation calls). No packages beyond the template are required.
+    </p>
+  </div>
+  <div>
+    <h3>Test spec files</h3>
+    <table>
+      <thead><tr><th style="width:34%">Spec file</th><th>Planned focus</th></tr></thead>
+      <tbody>
+        <tr><td><code>test/item.test.js</code></td><td>Item construction, actions Map, <code>use</code>/<code>addAction</code> behaviour.</td></tr>
+        <tr><td><code>test/hazard.test.js</code></td><td>Damage application, health floor, ward absorption and messages.</td></tr>
+        <tr><td><code>test/location.test.js</code></td><td>Tile data, item/hazard containers, lookup/removal and description.</td></tr>
+        <tr><td><code>test/player.test.js</code></td><td>Movement bounds, inventory, item use/consumption, HP, ward, shards.</td></tr>
+        <tr><td><code>test/world.test.js</code></td><td>Grid generation, fixed start/Beacon, seeded placement rules, neighbours, generator/iterator.</td></tr>
+        <tr><td><code>test/random.test.js</code></td><td>Seeded PRNG determinism, integer bounds, non-mutating shuffle.</td></tr>
+        <tr><td><code>test/game.test.js</code></td><td>State flow, command dispatch, move/hazard/win/loss, pickup, item slots, log, render calls.</td></tr>
+        <tr><td><code>test/renderer.test.js</code></td><td>DOM rendering with mock elements for every screen/partial render; class-based styling.</td></tr>
+        <tr><td><code>test/input.test.js</code></td><td>Keyboard/touch mapping, command forwarding, <code>preventDefault</code>, listener cleanup.</td></tr>
+        <tr><td><code>test/fullscreen.test.js</code></td><td>Fullscreen API calls, state reflection, button label, rejected requests, cleanup.</td></tr>
+        <tr><td><code>test/helpers/domMocks.js</code></td><td>Reusable fake document/element/window helpers (helper, not a spec).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2>3. Program Design (classes, functions, parameters, return data)</h2>
+
+<h3>Item &mdash; <code>src/js/models/item.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ name, description, kind = 'misc', actions = new Map(), consumable = false }</code></td><td><code>Item</code></td><td>Creates an item with metadata, an action map and a consumable flag.</td></tr>
+    <tr><td><code>hasAction(actionName)</code></td><td><code>actionName: string</code></td><td><code>boolean</code></td><td>Returns true when an action with that name is registered.</td></tr>
+    <tr><td><code>addAction(actionName, actionFn)</code></td><td><code>actionName: string</code>, <code>actionFn: (player, game) =&gt; string</code></td><td><code>Item</code></td><td>Registers or replaces an action arrow function and returns the item for chaining.</td></tr>
+    <tr><td><code>use(actionName, player, game)</code></td><td><code>actionName: string</code>, <code>player: Player</code>, <code>game: Game</code></td><td><code>{ success: boolean, message: string }</code></td><td>Invokes the named action and wraps its message, or returns a failure result for an unknown action.</td></tr>
+  </tbody>
+</table>
+
+<h3>Hazard &mdash; <code>src/js/models/hazard.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ name, description, damage = 1 }</code></td><td><code>Hazard</code></td><td>Creates a hazard with name, description and damage per trigger.</td></tr>
+    <tr><td><code>apply(player)</code></td><td><code>player: Player</code></td><td><code>{ damageTaken: number, absorbed: boolean, message: string }</code></td><td>Applies damage to the player, or consumes the player's active ward to absorb the hit, and reports the outcome.</td></tr>
+  </tbody>
+</table>
+
+<h3>Location &mdash; <code>src/js/models/location.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ row, col, type = 'forest', description = '', image = '', items = [], hazards = [] }</code></td><td><code>Location</code></td><td>Creates a map tile at grid coordinates with terrain data and contained items/hazards.</td></tr>
+    <tr><td><code>get key</code></td><td>none</td><td><code>string</code></td><td>Returns the unique coordinate key <code>"row,col"</code>.</td></tr>
+    <tr><td><code>addItem(item)</code></td><td><code>item: Item</code></td><td><code>Item</code></td><td>Appends an item to the tile and returns it.</td></tr>
+    <tr><td><code>findItem(name)</code></td><td><code>name: string</code></td><td><code>Item | undefined</code></td><td>Finds an item on the tile by name (case-insensitive).</td></tr>
+    <tr><td><code>removeItem(itemOrName)</code></td><td><code>itemOrName: Item | string</code></td><td><code>Item | null</code></td><td>Removes and returns an item by reference or name, or null when absent.</td></tr>
+    <tr><td><code>addHazard(hazard)</code></td><td><code>hazard: Hazard</code></td><td><code>Hazard</code></td><td>Appends a hazard to the tile and returns it.</td></tr>
+    <tr><td><code>hasHazard()</code></td><td>none</td><td><code>boolean</code></td><td>Returns true when the tile contains at least one hazard.</td></tr>
+    <tr><td><code>describe()</code></td><td>none</td><td><code>string</code></td><td>Returns the terrain description followed by a summary of items and hazards present.</td></tr>
+  </tbody>
+</table>
+
+<h3>Player &mdash; <code>src/js/models/player.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ row = 0, col = 0, health = 6, maxHealth = 6, inventory = [], warded = false } = {}</code></td><td><code>Player</code></td><td>Creates a player with position, health, inventory and ward state.</td></tr>
+    <tr><td><code>moveTo(row, col, world)</code></td><td><code>row: number</code>, <code>col: number</code>, <code>world: World</code></td><td><code>boolean</code></td><td>Moves the player when the target is inside the world and returns whether the move happened.</td></tr>
+    <tr><td><code>takeItem(item)</code></td><td><code>item: Item</code></td><td><code>boolean</code></td><td>Adds an item to the inventory and returns true, or false for a missing item.</td></tr>
+    <tr><td><code>findItem(name)</code></td><td><code>name: string</code></td><td><code>Item | undefined</code></td><td>Finds an inventory item by name (case-insensitive).</td></tr>
+    <tr><td><code>removeItem(itemOrName)</code></td><td><code>itemOrName: Item | string</code></td><td><code>Item | null</code></td><td>Removes and returns an inventory item by reference or name, or null when absent.</td></tr>
+    <tr><td><code>useItem(itemOrName, actionName, game)</code></td><td><code>itemOrName: Item | string</code>, <code>actionName: string</code>, <code>game: Game</code></td><td><code>{ success: boolean, message: string }</code></td><td>Uses the item's action and consumes the item after a successful use when it is consumable.</td></tr>
+    <tr><td><code>heal(amount)</code></td><td><code>amount: number</code></td><td><code>number</code></td><td>Restores health up to maxHealth and returns the amount actually healed.</td></tr>
+    <tr><td><code>takeDamage(amount)</code></td><td><code>amount: number</code></td><td><code>number</code></td><td>Reduces health to a floor of 0 and returns the actual damage taken.</td></tr>
+    <tr><td><code>activateWard()</code></td><td>none</td><td><code>void</code></td><td>Sets the ward flag so the next hazard hit is absorbed.</td></tr>
+    <tr><td><code>consumeWard()</code></td><td>none</td><td><code>boolean</code></td><td>Clears an active ward and returns true, or returns false when no ward is active.</td></tr>
+    <tr><td><code>isAlive()</code></td><td>none</td><td><code>boolean</code></td><td>Returns true while health is greater than zero.</td></tr>
+    <tr><td><code>getShardCount()</code></td><td>none</td><td><code>number</code></td><td>Counts the items with kind <code>'shard'</code> in the inventory.</td></tr>
+  </tbody>
+</table>
+
+<h3>World &mdash; <code>src/js/models/world.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ rows = 7, cols = 7, rng = Math.random } = {}</code></td><td><code>World</code></td><td>Creates a world with dimensions and an injectable random function for deterministic tests.</td></tr>
+    <tr><td><code>generate()</code></td><td>none</td><td><code>Location[][]</code></td><td>Builds the terrain grid, fixes start and Beacon, places items and hazards with the RNG and returns the grid.</td></tr>
+    <tr><td><code>isInside(row, col)</code></td><td><code>row: number</code>, <code>col: number</code></td><td><code>boolean</code></td><td>Returns true when the coordinates are within the map bounds.</td></tr>
+    <tr><td><code>getLocation(row, col)</code></td><td><code>row: number</code>, <code>col: number</code></td><td><code>Location | null</code></td><td>Returns the location at valid coordinates or null when outside the map.</td></tr>
+    <tr><td><code>getStartLocation()</code></td><td>none</td><td><code>Location</code></td><td>Returns the bottom-left clearing where the player starts.</td></tr>
+    <tr><td><code>getBeaconLocation()</code></td><td>none</td><td><code>Location</code></td><td>Returns the top-right Beacon location.</td></tr>
+    <tr><td><code>neighborsOf(location)</code></td><td><code>location: Location</code></td><td><code>Location[]</code></td><td>Returns the existing orthogonal neighbour locations of a tile.</td></tr>
+    <tr><td><code>*locations()</code></td><td>none</td><td><code>Generator&lt;Location&gt;</code></td><td>Generator that yields every location once in row-major order.</td></tr>
+    <tr><td><code>[Symbol.iterator]()</code></td><td>none</td><td><code>Iterator&lt;Location&gt;</code></td><td>Delegates to <code>locations()</code> so a world can be used directly in <code>for...of</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>Game &mdash; <code>src/js/game.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>constructor</code></td><td><code>{ world = null, renderer = null, seed = null } = {}</code></td><td><code>Game</code></td><td>Creates the game in <code>'welcome'</code> status with no player, required shards = 3, a message log and injected dependencies.</td></tr>
+    <tr><td><code>start(seed)</code></td><td><code>seed: number = Date.now()</code></td><td><code>void</code></td><td>Creates a seeded world and player at the start tile, resets log/status to <code>'playing'</code>, logs the objective and renders.</td></tr>
+    <tr><td><code>handleCommand(command)</code></td><td><code>command: { type, direction?, slot? }</code></td><td><code>{ handled: boolean, message: string }</code></td><td>Central turn dispatcher: rejects commands unless playing, calls the matching action, logs, renders and returns the result.</td></tr>
+    <tr><td><code>move(direction)</code></td><td><code>direction: 'up'|'down'|'left'|'right'</code></td><td><code>{ moved: boolean, message: string }</code></td><td>Moves one tile in the direction or blocks at the border, triggers hazards on entry and checks Beacon win / death loss.</td></tr>
+    <tr><td><code>triggerHazards(location)</code></td><td><code>location: Location</code></td><td><code>string</code></td><td>Applies every hazard on the entered tile in order, joins their messages and ends the game as lost if health reaches 0.</td></tr>
+    <tr><td><code>pickUp()</code></td><td>none</td><td><code>{ pickedUp: boolean, message: string }</code></td><td>Moves the first item on the current tile into the inventory and removes it from the tile.</td></tr>
+    <tr><td><code>useItemSlot(slot)</code></td><td><code>slot: number</code> (1-based)</td><td><code>{ used: boolean, message: string }</code></td><td>Uses the inventory item in the given slot with its primary action and reports missing or unusable items.</td></tr>
+    <tr><td><code>checkWinCondition()</code></td><td>none</td><td><code>boolean</code></td><td>Returns true and sets status <code>'won'</code> when the player stands on the Beacon with at least three shards.</td></tr>
+    <tr><td><code>endGame(status)</code></td><td><code>status: 'won' | 'lost'</code></td><td><code>void</code></td><td>Sets the final status once, appends the win/loss message and renders the end overlay.</td></tr>
+    <tr><td><code>log(message)</code></td><td><code>message: string</code></td><td><code>void</code></td><td>Appends a message to the narration log and keeps only the most recent 20 entries.</td></tr>
+    <tr><td><code>render()</code></td><td>none</td><td><code>void</code></td><td>Passes a state snapshot from <code>getState()</code> to the injected renderer (no-op when no renderer is set).</td></tr>
+    <tr><td><code>getState()</code></td><td>none</td><td><code>{ status, player, world, messages }</code></td><td>Returns render-ready state with a copy of the message log.</td></tr>
+  </tbody>
+</table>
+
+<h3>Supporting modules &mdash; <code>random.js</code>, <code>ui/renderer.js</code>, <code>ui/input.js</code>, <code>ui/fullscreen.js</code></h3>
+<table>
+  <thead><tr><th class="fn">Function</th><th class="params">Parameters</th><th class="ret">Returns</th><th class="desc">Single-line responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>createSeededRng(seed)</code></td><td><code>seed: number</code></td><td><code>() =&gt; number</code></td><td>Returns a deterministic pseudo-random generator (mulberry32) producing floats in [0, 1).</td></tr>
+    <tr><td><code>randomInt(rng, min, max)</code></td><td><code>rng: () =&gt; number</code>, <code>min: number</code>, <code>max: number</code></td><td><code>number</code></td><td>Returns a random integer between min and max inclusive.</td></tr>
+    <tr><td><code>shuffle(items, rng)</code></td><td><code>items: Array</code>, <code>rng: () =&gt; number</code></td><td><code>Array</code></td><td>Returns a Fisher&ndash;Yates shuffled copy without mutating the input array.</td></tr>
+    <tr><td><code>Renderer.constructor</code></td><td><code>{ document, elements }</code></td><td><code>Renderer</code></td><td>Stores the injected document and cached root elements (screens, board, HUD, log, inventory, overlay).</td></tr>
+    <tr><td><code>Renderer.render(state)</code></td><td><code>state: { status, player, world, messages }</code></td><td><code>void</code></td><td>Shows the screen/overlay for the status and calls the matching partial render methods.</td></tr>
+    <tr><td><code>Renderer.renderBoard(world, player)</code></td><td><code>world: World</code>, <code>player: Player | null</code></td><td><code>void</code></td><td>Renders one tile element per location as a CSS grid using terrain, item, hazard, player and feedback classes.</td></tr>
+    <tr><td><code>Renderer.renderHud(player)</code></td><td><code>player: Player</code></td><td><code>void</code></td><td>Updates health text/bar, shard count and the ward indicator from the player state.</td></tr>
+    <tr><td><code>Renderer.renderInventory(player)</code></td><td><code>player: Player</code></td><td><code>void</code></td><td>Renders inventory slot buttons with key hints and disabled state for empty slots.</td></tr>
+    <tr><td><code>Renderer.renderLog(messages)</code></td><td><code>messages: string[]</code></td><td><code>void</code></td><td>Replaces the log list with the recent messages (newest last) and scrolls to the bottom.</td></tr>
+    <tr><td><code>Renderer.renderEndOverlay(status)</code></td><td><code>status: 'won' | 'lost'</code></td><td><code>void</code></td><td>Shows the end overlay with the win or loss title and message.</td></tr>
+    <tr><td><code>InputController.constructor</code></td><td><code>{ window, controls, onCommand }</code></td><td><code>InputController</code></td><td>Attaches keydown and control-click listeners and forwards mapped command objects to the callback.</td></tr>
+    <tr><td><code>InputController.mapKey(key)</code></td><td><code>key: string</code></td><td><code>Command | null</code></td><td>Maps arrows/WASD to move commands, E to pickUp and 1&ndash;9 to useItem slot commands.</td></tr>
+    <tr><td><code>InputController.mapButton(dataset)</code></td><td><code>dataset: DOMStringMap-like object</code></td><td><code>Command | null</code></td><td>Maps a control button's <code>data-command</code>, <code>data-direction</code> and <code>data-slot</code> values to a command.</td></tr>
+    <tr><td><code>InputController.handleKeyDown(event)</code></td><td><code>event: KeyboardEvent-like object</code></td><td><code>void</code></td><td>Maps the key, prevents default for handled game keys and forwards the command.</td></tr>
+    <tr><td><code>InputController.handleClick(event)</code></td><td><code>event: MouseEvent-like object</code></td><td><code>void</code></td><td>Finds the clicked control button, maps its dataset and forwards the command.</td></tr>
+    <tr><td><code>InputController.destroy()</code></td><td>none</td><td><code>void</code></td><td>Removes the listeners registered by the controller.</td></tr>
+    <tr><td><code>FullscreenController.constructor</code></td><td><code>{ document, element, button }</code></td><td><code>FullscreenController</code></td><td>Wires the fullscreen button and <code>fullscreenchange</code> listener to the target element.</td></tr>
+    <tr><td><code>FullscreenController.isFullscreen()</code></td><td>none</td><td><code>boolean</code></td><td>Returns whether the document's current fullscreen element is the game element.</td></tr>
+    <tr><td><code>FullscreenController.toggle()</code></td><td>none</td><td><code>Promise&lt;void&gt;</code></td><td>Requests fullscreen or exits it, catching rejected requests without throwing.</td></tr>
+    <tr><td><code>FullscreenController.updateButton()</code></td><td>none</td><td><code>void</code></td><td>Updates the button label and <code>aria-pressed</code> to match the fullscreen state.</td></tr>
+    <tr><td><code>FullscreenController.destroy()</code></td><td>none</td><td><code>void</code></td><td>Removes the fullscreen button and <code>fullscreenchange</code> listeners.</td></tr>
+  </tbody>
+</table>
+
+<h3>Game play loop</h3>
+<div class="flow">
+  <span class="box">Welcome screen</span><span class="arrow">&rarr;</span>
+  <span class="box">Start button / <code>game.start(seed)</code></span><span class="arrow">&rarr;</span>
+  <span class="box">playing: input event</span><span class="arrow">&rarr;</span>
+  <span class="box">InputController &rarr; command</span><span class="arrow">&rarr;</span>
+  <span class="box">Game.handleCommand</span><span class="arrow">&rarr;</span>
+  <span class="box">update models</span><span class="arrow">&rarr;</span>
+  <span class="box">log + win/loss check</span><span class="arrow">&rarr;</span>
+  <span class="box">Renderer.render</span><span class="arrow">&rarr;</span>
+  <span class="box">won / lost overlay</span><span class="arrow">&rarr;</span>
+  <span class="box">Play Again &rarr; start(newSeed)</span>
+</div>
+<div class="two">
+  <div>
+    <p><strong>One turn, step by step (event-driven, no timer):</strong></p>
+    <ol style="margin:0 0 2px 0; padding-left:14px;">
+      <li><code>src/js/main.js</code> calls <code>bootstrap()</code>: caches DOM elements, creates <code>Renderer</code>, <code>Game</code>, <code>InputController</code> and <code>FullscreenController</code>, renders the welcome state and wires <em>Start</em> / <em>Play Again</em> buttons to <code>game.start()</code>.</li>
+      <li>During <code>playing</code>, a keydown or control tap is mapped by <code>InputController</code> to a command object and passed to <code>game.handleCommand(command)</code>.</li>
+      <li><code>handleCommand</code> checks <code>status === 'playing'</code>, then dispatches: <code>move(direction)</code>, <code>pickUp()</code> or <code>useItemSlot(slot)</code>. Invalid commands return <code>{ handled: false, message }</code> and are logged as hints.</li>
+      <li><code>move</code> resolves the target tile, calls <code>player.moveTo(row, col, world)</code>, then <code>triggerHazards(location)</code>. Entering the Beacon calls <code>checkWinCondition()</code>; zero health calls <code>endGame('lost')</code>; three shards on the Beacon calls <code>endGame('won')</code>. Pickup and item use delegate to <code>Location.removeItem</code> / <code>Player.useItem</code>.</li>
+      <li><code>handleCommand</code> logs the resulting message, calls <code>render()</code> &rarr; <code>Renderer.render(game.getState())</code> to update board, HUD, inventory, log and overlay from state, and returns the result.</li>
+      <li>In <code>won</code> / <code>lost</code>, commands other than a restart are ignored; <em>Play Again</em> calls <code>game.start(newSeed)</code>, which resets world, player, log and renders a fresh game.</li>
+    </ol>
+  </div>
+  <div>
+    <p><strong>Command objects and input mapping:</strong></p>
+    <table>
+      <thead><tr><th style="width:31%">Input</th><th style="width:33%">Command object</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>&uarr; / &darr; / &larr; / &rarr;, W/A/S/D</td><td><code>{ type: 'move', direction }</code></td><td>Move one tile or report a blocked border.</td></tr>
+        <tr><td><code>E</code> or Pick up button</td><td><code>{ type: 'pickUp' }</code></td><td>Take the first item on the current tile.</td></tr>
+        <tr><td><code>1</code>&ndash;<code>9</code> or inventory slot tap</td><td><code>{ type: 'useItem', slot }</code></td><td>Use the item in that 1-based inventory slot.</td></tr>
+        <tr><td>Start / Play Again button</td><td>direct call <code>game.start(seed)</code></td><td>Start or reset a new game.</td></tr>
+        <tr><td>Fullscreen button</td><td>direct call <code>fullscreen.toggle()</code></td><td>Enter or leave fullscreen.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">State transitions: <code>welcome &rarr; playing</code> (Start); <code>playing &rarr; won</code> (Beacon + 3 shards); <code>playing &rarr; lost</code> (HP 0); <code>won | lost &rarr; playing</code> (Play Again). The board is rebuilt from state on every render; the renderer uses only CSS classes and text updates, never inline styles.</p>
+  </div>
+</div>
+
+<h2>4. Test Specs (describe / it descriptions only &mdash; no assertions)</h2>
+<p class="note">Every <code>describe</code> block below lives in the listed spec file; the outer <code>describe</code> is the class or module name and each inner group is a method or behaviour area. Setup and <code>expect</code> calls are intentionally omitted.</p>
+
+<div class="specs-columns">
+<h3>Item &mdash; <code>test/item.test.js</code></h3>
+<div class="spec"><span class="tag">describe('Item')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it stores name, description, kind and consumable flag; it defaults kind to 'misc' and consumable to false; it initialises an empty action map when none is supplied; it stores supplied actions in the action map.</div>
+<div class="spec"><span class="d">hasAction</span> &mdash; it returns true for a registered action name; it returns false for an unknown action name.</div>
+<div class="spec"><span class="d">addAction</span> &mdash; it registers a new action and returns the item for chaining; it replaces an existing action with the same name.</div>
+<div class="spec"><span class="d">use</span> &mdash; it invokes the matching action with the player and game and returns success with the action's message; it returns a failure result with a message when the action is unknown; it does not call any action function when the name is unknown.</div>
+
+<h3>Hazard &mdash; <code>test/hazard.test.js</code></h3>
+<div class="spec"><span class="tag">describe('Hazard')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it stores name, description and damage; it defaults damage to 1 when no damage is supplied.</div>
+<div class="spec"><span class="d">apply</span> &mdash; it reduces the player's health by its damage and reports the damage taken; it returns a message naming the hazard and the damage dealt; it absorbs the hit, reports zero damage taken and consumes the ward when the player is warded; it reports the absorption in its message; it returns the actual damage taken when the hit is larger than the player's remaining health; it leaves the ward state untouched when the player is not warded.</div>
+
+<h3>Location &mdash; <code>test/location.test.js</code></h3>
+<div class="spec"><span class="tag">describe('Location')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it stores row, column, terrain type, description and image; it defaults type to 'forest'; it starts with empty item and hazard arrays when none are supplied; it exposes a key built from row and column.</div>
+<div class="spec"><span class="d">addItem</span> &mdash; it appends an item to the tile and returns that item.</div>
+<div class="spec"><span class="d">findItem</span> &mdash; it finds an item by name case-insensitively; it returns undefined when no item matches.</div>
+<div class="spec"><span class="d">removeItem</span> &mdash; it removes and returns an item matched by name; it removes and returns an item matched by object reference; it returns null and leaves the items unchanged when the item is absent.</div>
+<div class="spec"><span class="d">addHazard / hasHazard</span> &mdash; it appends a hazard and returns it; it reports true when the tile contains a hazard; it reports false when the tile has no hazards.</div>
+<div class="spec"><span class="d">describe</span> &mdash; it includes the terrain description; it lists the names of items and hazards present; it describes a tile with no items or hazards without listing either.</div>
+
+<h3>Player &mdash; <code>test/player.test.js</code></h3>
+<div class="spec"><span class="tag">describe('Player')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it starts with the given position, full health, empty inventory and no ward; it uses the default values 6 HP, 6 max HP, position (0, 0), empty inventory and no ward when called without arguments.</div>
+<div class="spec"><span class="d">moveTo</span> &mdash; it moves the player to a valid location and returns true; it rejects a position outside the world and keeps the previous position; it only changes coordinates and does not apply hazards.</div>
+<div class="spec"><span class="d">takeItem</span> &mdash; it adds an item to the inventory and returns true; it returns false and does not change the inventory for a missing item.</div>
+<div class="spec"><span class="d">findItem</span> &mdash; it finds an inventory item by name case-insensitively; it returns undefined when the item is not in the inventory.</div>
+<div class="spec"><span class="d">removeItem</span> &mdash; it removes and returns an item by name; it removes and returns an item by reference; it returns null when the item is not in the inventory.</div>
+<div class="spec"><span class="d">useItem</span> &mdash; it invokes the item's action and returns the success result and message; it consumes a consumable item after a successful use; it keeps a consumable item when the action fails; it keeps a non-consumable item after use; it returns a failure result when the item is not in the inventory; it returns a failure result when the action name is unknown.</div>
+<div class="spec"><span class="d">heal</span> &mdash; it restores health and returns the amount healed; it does not heal above maxHealth; it returns zero when already at full health.</div>
+<div class="spec"><span class="d">takeDamage</span> &mdash; it subtracts damage from health and returns the damage taken; it never reduces health below zero; it returns the actual damage taken when damage exceeds remaining health.</div>
+<div class="spec"><span class="d">ward methods</span> &mdash; activateWard sets the ward flag; consumeWard returns true and clears the ward when active; consumeWard returns false when no ward is active.</div>
+<div class="spec"><span class="d">isAlive</span> &mdash; it returns true while health is above zero; it returns false when health is zero.</div>
+<div class="spec"><span class="d">getShardCount</span> &mdash; it counts only inventory items of kind 'shard'; it returns zero when the inventory has no shards.</div>
+
+<h3>World &mdash; <code>test/world.test.js</code></h3>
+<div class="spec"><span class="tag">describe('World')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it stores rows, columns and the injected random function; it defaults to a 7 &times; 7 grid.</div>
+<div class="spec"><span class="d">generate</span> &mdash; it creates a rows &times; cols grid of Location instances; it fixes the start tile as the bottom-left clearing; it fixes the Beacon as the top-right beacon tile; it places exactly three Ember Shards, two Healing Herbs and one Warding Charm on distinct tiles; it places six hazards (two Thorn Brambles, two Shadow Wisps, two Mire Pools) on tiles without items; it never places items or hazards on the start or Beacon tiles; it produces the same map for the same seed; it produces a different content layout for a different seed.</div>
+<div class="spec"><span class="d">isInside</span> &mdash; it returns true for coordinates inside the grid; it returns false for negative or out-of-range coordinates.</div>
+<div class="spec"><span class="d">getLocation</span> &mdash; it returns the matching Location for valid coordinates; it returns null for coordinates outside the grid.</div>
+<div class="spec"><span class="d">getStartLocation / getBeaconLocation</span> &mdash; they return the generated start and Beacon locations.</div>
+<div class="spec"><span class="d">neighborsOf</span> &mdash; it returns the four orthogonal neighbours of an interior tile; it returns only in-bounds neighbours for a corner tile.</div>
+<div class="spec"><span class="d">locations / iteration</span> &mdash; the generator yields every location once in row-major order; the world can be iterated directly with for...of; the number of yielded locations equals rows times columns.</div>
+
+<h3>Game &mdash; <code>test/game.test.js</code></h3>
+<div class="spec"><span class="tag">describe('Game')</span></div>
+<div class="spec"><span class="d">constructor</span> &mdash; it starts in 'welcome' status with no player and an empty log; it stores injected world, renderer and seed dependencies; it sets requiredShards to 3.</div>
+<div class="spec"><span class="d">start</span> &mdash; it creates a world and player, sets status to 'playing' and logs the objective; it places the player on the start tile with full health and an empty inventory; it renders the initial state through the renderer; it resets position, health, inventory and log when called again.</div>
+<div class="spec"><span class="d">handleCommand</span> &mdash; it rejects commands when the status is not 'playing'; it does not render for a rejected command; it dispatches a move command and renders the updated state; it dispatches a pickUp command and renders the updated state; it dispatches a useItem command with a 1-based slot; it returns a failure result and logs a hint for an unknown command type; it logs an error for an invalid direction or slot.</div>
+<div class="spec"><span class="d">move</span> &mdash; it moves the player one tile in each valid direction; it blocks movement outside the map and returns moved false; it logs a message when movement is blocked; it triggers hazards when the player enters a hazardous tile; it does not trigger hazards when movement is blocked; it does not win at the Beacon with fewer than three shards and logs how many are missing; it ends the game as lost when hazard damage reaches zero health.</div>
+<div class="spec"><span class="d">triggerHazards</span> &mdash; it applies every hazard on the entered location in order and joins their messages; it leaves health unchanged and consumes the ward when the player is warded; it returns an empty message for a location without hazards; it ends the game as lost when the total damage reduces health to zero.</div>
+<div class="spec"><span class="d">checkWinCondition</span> &mdash; it returns true and sets status 'won' on the Beacon with three or more shards; it returns false on the Beacon with fewer than three shards; it returns false with three shards away from the Beacon.</div>
+<div class="spec"><span class="d">pickUp</span> &mdash; it moves the first item from the current location into the inventory and removes it from the location; it returns pickedUp false with a message when the tile has no items; it logs the picked-up item name.</div>
+<div class="spec"><span class="d">useItemSlot</span> &mdash; it uses the item in the given inventory slot and logs the result message; it removes a consumable item after a successful use; it returns a failure result for a slot beyond the inventory size; it returns a failure result for a slot below 1; it returns a failure result when the selected item has no usable action.</div>
+<div class="spec"><span class="d">endGame</span> &mdash; it sets status to 'won' or 'lost'; it appends the outcome message to the log only once; it renders the end state through the renderer.</div>
+<div class="spec"><span class="d">log / getState / render</span> &mdash; it appends a message to the log; it keeps only the most recent 20 messages; getState returns status, player, world and a copy of the messages; render forwards getState's result to the renderer; render does nothing when no renderer is set.</div>
+
+<div class="two">
+  <div>
+    <h3>random &mdash; <code>test/random.test.js</code></h3>
+    <div class="spec"><span class="tag">describe('random')</span></div>
+    <div class="spec"><span class="d">createSeededRng</span> &mdash; it returns the same sequence for the same seed; it returns numbers in the range [0, 1); it returns different sequences for different seeds.</div>
+    <div class="spec"><span class="d">randomInt</span> &mdash; it returns integers within the inclusive range; it returns the minimum when the generator returns 0; it handles a range of a single value.</div>
+    <div class="spec"><span class="d">shuffle</span> &mdash; it returns a new array with the same elements; it does not mutate the input array; it is deterministic for a seeded generator; it returns an empty array for empty input.</div>
+  </div>
+  <div>
+    <h3>Renderer &mdash; <code>test/renderer.test.js</code> (mock DOM)</h3>
+    <div class="spec"><span class="tag">describe('Renderer')</span></div>
+    <div class="spec"><span class="d">render</span> &mdash; it shows the welcome screen in welcome status; it shows the game screen while playing; it renders the end overlay in won or lost status.</div>
+    <div class="spec"><span class="d">renderBoard</span> &mdash; it creates one tile element per location in row-major order; it adds the terrain class for each tile type; it marks item, hazard and player classes on the right tiles; it adds a damage-feedback class when the HUD/board receives hit feedback; it never sets inline styles on created elements.</div>
+    <div class="spec"><span class="d">renderHud</span> &mdash; it writes health as current/max and updates the health bar class; it shows the shard count out of three; it shows or hides the ward indicator.</div>
+    <div class="spec"><span class="d">renderInventory</span> &mdash; it renders one slot button per inventory item with its slot number and name; it marks usable items and leaves quest-only items non-usable; it renders empty slots as disabled; it clears previous slots before rendering.</div>
+    <div class="spec"><span class="d">renderLog / renderEndOverlay</span> &mdash; renderLog replaces the list with the messages and scrolls to the newest; renderEndOverlay shows the win title and message for 'won' and the loss title and message for 'lost'.</div>
+  </div>
+</div>
+<div class="two">
+  <div>
+    <h3>InputController &mdash; <code>test/input.test.js</code> (mock events)</h3>
+    <div class="spec"><span class="tag">describe('InputController')</span></div>
+    <div class="spec"><span class="d">mapKey</span> &mdash; it maps ArrowUp, ArrowDown, ArrowLeft and ArrowRight to the matching move commands; it maps W, A, S and D case-insensitively to moves; it maps E to pickUp; it maps digits 1 to 9 to useItem with the matching slot; it returns null for unknown keys.</div>
+    <div class="spec"><span class="d">mapButton</span> &mdash; it maps move direction buttons to move commands; it maps the pickup button to pickUp; it maps an inventory slot button to useItem with its slot; it returns null for missing or unknown data.</div>
+    <div class="spec"><span class="d">handleKeyDown / handleClick</span> &mdash; handleKeyDown forwards the mapped command and calls preventDefault for game keys; handleKeyDown ignores unknown keys without calling preventDefault; handleClick forwards the command of the nearest control button; handleClick ignores clicks outside a control button.</div>
+    <div class="spec"><span class="d">destroy</span> &mdash; it removes the keydown and click listeners it registered.</div>
+  </div>
+  <div>
+    <h3>FullscreenController &mdash; <code>test/fullscreen.test.js</code> (mock Fullscreen API)</h3>
+    <div class="spec"><span class="tag">describe('FullscreenController')</span></div>
+    <div class="spec"><span class="d">isFullscreen</span> &mdash; it returns true when the document's fullscreenElement is the game element; it returns false when another element or null is fullscreen.</div>
+    <div class="spec"><span class="d">toggle</span> &mdash; it requests fullscreen on the game element when not fullscreen; it exits fullscreen when already fullscreen; it catches a rejected fullscreen request without throwing.</div>
+    <div class="spec"><span class="d">updateButton</span> &mdash; it sets the button label and aria-pressed for windowed mode; it sets the button label and aria-pressed for fullscreen mode.</div>
+    <div class="spec"><span class="d">events / destroy</span> &mdash; a fullscreenchange event updates the button state; destroy removes the button click and fullscreenchange listeners.</div>
+  </div>
+</div>
+
+</div><!-- /.specs-columns -->
+
+<p class="note" style="margin-top:3px">
+  Planned testing approach: pure model classes are tested directly without mocks; <code>Game</code> uses a stub renderer that records the
+  state snapshots it receives; <code>Renderer</code>, <code>InputController</code> and <code>FullscreenController</code> receive hand-written
+  mock DOM/event objects from <code>test/helpers/domMocks.js</code> (no jsdom or extra packages). Every test creates fresh objects, so no state
+  leaks between tests.
+</p>
+
+</body>
+</html>

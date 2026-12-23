@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# test and coverage output
+coverage/
+.vitest/
+
+# logs and editor files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

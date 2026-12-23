@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Emberwood: The Last Beacon - a grid based forest adventure game. Collect three Ember Shards, survive the hazards and relight the ancient Beacon.">
+  <title>Emberwood: The Last Beacon</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/ranger_hero.jpg">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/board.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <button id="fullscreen-button" class="fullscreen-btn" type="button" aria-pressed="false">Fullscreen</button>
+
+    <!-- Welcome screen -->
+    <section id="welcome-screen" class="screen screen--welcome">
+      <div class="embers" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="welcome__card">
+        <p class="eyebrow">A forest in peril</p>
+        <h1 class="game-title">Emberwood <span class="game-title__sub">The Last Beacon</span></h1>
+        <p class="welcome__lead">
+          The forest of Emberwood has fallen dark. You are its last ranger. Three Ember Shards lie hidden among the
+          roots and ruins, and the ancient Beacon in the north-east waits for their fire.
+        </p>
+
+        <div class="welcome__grid">
+          <section class="objective-box" aria-labelledby="objective-title">
+            <h2 id="objective-title" class="panel-title">Your quest</h2>
+            <ul class="objective-list">
+              <li><strong>Find all three Ember Shards</strong> hidden across the 7 &times; 7 forest map.</li>
+              <li><strong>Reach the Beacon</strong> in the north-east corner while carrying all three to win.</li>
+              <li><strong>Survive the hazards</strong> &mdash; brambles, mire pools and shadow wisps drain your 6 HP.</li>
+              <li><strong>Use what you find</strong> &mdash; Healing Herbs restore health, a Warding Charm absorbs the next hit.</li>
+            </ul>
+          </section>
+
+          <section class="controls-card" aria-labelledby="controls-title">
+            <h2 id="controls-title" class="panel-title">How to play</h2>
+            <ul class="key-list">
+              <li><span class="keys"><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move one tile</span></li>
+              <li><span class="keys"><kbd>E</kbd></span><span>pick up the item on your tile</span></li>
+              <li><span class="keys"><kbd>1</kbd>&ndash;<kbd>6</kbd></span><span>use the item in that inventory slot (or tap it)</span></li>
+              <li><span class="keys"><kbd>Touch</kbd></span><span>on-screen pad and buttons for mouse / touch play</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="welcome__actions">
+          <button id="start-button" class="btn btn--primary btn--large" type="button">Begin the Journey</button>
+          <p class="welcome__note">Each journey grows a new forest. Carry three shards to the Beacon to relight it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game screen -->
+    <section id="game-screen" class="screen screen--game is-hidden">
+      <header class="hud">
+        <div class="hud__brand">
+          <p class="eyebrow">Emberwood</p>
+          <h2 class="hud__title">Relight the Beacon</h2>
+        </div>
+
+        <div class="hud__stats">
+          <div class="stat stat--health">
+            <span class="stat__label">Health</span>
+            <div id="health-bar" class="health-bar" aria-hidden="true"></div>
+            <span id="health-text" class="stat__value">6 / 6</span>
+          </div>
+          <div class="stat stat--shards">
+            <span class="stat__label">Ember Shards</span>
+            <span id="shard-count" class="stat__value">0 / 3</span>
+          </div>
+          <div id="ward-badge" class="badge is-hidden">Ward active</div>
+        </div>
+      </header>
+
+      <main class="play-area">
+        <section class="board-shell" aria-label="Game world">
+          <div id="board" class="board board--cols-7" role="grid" aria-label="Emberwood map"></div>
+          <div class="legend" aria-hidden="true">
+            <span class="legend__item"><i class="legend__swatch legend__swatch--player"></i>Ranger</span>
+            <span class="legend__item"><i class="legend__swatch legend__swatch--item"></i>Item</span>
+            <span class="legend__item"><i class="legend__swatch legend__swatch--hazard"></i>Hazard</span>
+            <span class="legend__item"><i class="legend__swatch legend__swatch--beacon"></i>Beacon</span>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel" aria-labelledby="inventory-title">
+            <h2 id="inventory-title" class="panel-title">Inventory</h2>
+            <div id="inventory" class="inventory"></div>
+            <p class="hint">Press 1&ndash;6 or tap a usable item to activate it.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="journal-title">
+            <h2 id="journal-title" class="panel-title">Journal</h2>
+            <div id="log" class="log" role="log" aria-live="polite"></div>
+          </section>
+
+          <section class="panel panel--controls" aria-labelledby="controls-panel-title">
+            <h2 id="controls-panel-title" class="panel-title">Controls</h2>
+            <div id="controls" class="controls">
+              <div class="dpad" role="group" aria-label="Movement">
+                <button type="button" class="dpad__btn dpad__btn--up" data-command="move" data-direction="up" aria-label="Move up">&#9650;</button>
+                <button type="button" class="dpad__btn dpad__btn--left" data-command="move" data-direction="left" aria-label="Move left">&#9664;</button>
+                <button type="button" class="dpad__btn dpad__btn--down" data-command="move" data-direction="down" aria-label="Move down">&#9660;</button>
+                <button type="button" class="dpad__btn dpad__btn--right" data-command="move" data-direction="right" aria-label="Move right">&#9654;</button>
+              </div>
+              <div class="touch-actions">
+                <button type="button" class="action-btn" data-command="pickUp">Pick up <kbd>E</kbd></button>
+                <p class="hint">Arrows / WASD move. E picks up. 1&ndash;6 uses items.</p>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </section>
+
+    <!-- End overlay -->
+    <div id="end-overlay" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <div class="overlay__card">
+        <p class="eyebrow">The forest holds its breath</p>
+        <h2 id="overlay-title" class="overlay__title">Victory</h2>
+        <p id="overlay-message" class="overlay__message"></p>
+        <button id="play-again-button" class="btn btn--primary btn--large" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>

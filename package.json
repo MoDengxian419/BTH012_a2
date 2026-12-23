@@ -1,0 +1,24 @@
+{
+  "name": "bth012-a2-emberwood",
+  "version": "1.0.0",
+  "description": "Emberwood: The Last Beacon - a browser based grid adventure game for BTH012 Assignment 2",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "vitest run",
+    "tests": "vitest run",
+    "lint": "eslint ."
+  },
+  "keywords": [
+    "bth012",
+    "adventure-game",
+    "vanilla-javascript"
+  ],
+  "license": "ISC",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.8.0",
+    "globals": "17.9.0",
+    "vitest": "4.1.10"
+  }
+}
